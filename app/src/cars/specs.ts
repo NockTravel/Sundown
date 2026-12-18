@@ -10,7 +10,7 @@ export interface Shape {
 }
 export interface Car {
   id: string; make: string; model: string; year: string; cls: Cls; price: number; tier: number; mass: number; drive: Drive; engine: string; bay: string[]; gears: number; grip: number; blurb: string;
-  front: number; colour: string; shape: Shape; locked?: boolean;
+  front: number; colour: string; shape: Shape; locked?: boolean; barn?: boolean;
 }
 const S = (o: Partial<Shape> & Pick<Shape, 'L' | 'W' | 'H' | 'wb' | 'fo'>): Shape => ({
   tr: 0.32, gc: 0.15, noseY: 0.68, hoodY: 0.9, deckY: 0.95, tailY: 0.93, cowl: 0.33, f1: 0.48, f2: 0.67, f3: 0.83, gw: 0.9, tum: 0.2, nw: 0.8, tw: 0.84, lean: 0.12, leanR: 0.08, hip: 0.02, flare: 0.02, drop: 0.075, box: 0.3,
@@ -53,6 +53,21 @@ export const CARS: Car[] = [
     shape: S({ L: 4.78, W: 1.94, H: 1.9, wb: 2.85, fo: 0.82, tr: 0.425, gc: 0.33, noseY: 1.1, hoodY: 1.2, deckY: 1.26, tailY: 1.24, cowl: 0.285, f1: 0.36, f2: 0.95, f3: 0.985, gw: 0.94, tum: 0.11, nw: 0.9, tw: 0.93, doors: 4, door: [0.32, 0.53], front: 'truck', rear: 'posts', flare: 0.055, box: 0.7, lean: 0.03, leanR: 0.02, quarter: true, tyre: 0.29 }) },
   { id: 'trophy', make: 'Bronson', model: 'Trophy Raider', year: '21', cls: 'offroad', price: 72000, tier: 4, mass: 2280, drive: 'AWD', engine: 'hemi', bay: ['hemi', 'sc62', 'coyote'], gears: 8, grip: 0.9, front: 0.56, colour: '#2459c4', blurb: 'Long-travel desert truck. Corrugations, washouts and jumps are all just road.',
     shape: S({ L: 5.5, W: 2.12, H: 1.9, wb: 3.35, fo: 0.98, tr: 0.45, gc: 0.38, noseY: 1.16, hoodY: 1.28, deckY: 1.3, tailY: 1.3, cowl: 0.29, f1: 0.385, f2: 0.545, f3: 0.575, gw: 0.9, tum: 0.16, nw: 0.92, tw: 0.95, doors: 4, door: [0.315, 0.455], front: 'raptor', rear: 'posts', bed: [0.595, 0.97], flare: 0.09, box: 0.6, lean: 0.03, tyre: 0.32 }) },
+  // ---- barn finds: never sold, only found
+  { id: 'hakone', make: 'Hayato', model: 'Hakone 2000 GT', year: '71', cls: 'tuner', price: 78000, tier: 3, mass: 1080, drive: 'RWD', engine: 's20', bay: ['s20', 'sr20', 'rb26', 'jz3'], gears: 5, grip: 0.97, front: 0.54, colour: '#c8ccd0', blurb: 'The grandfather of every fast thing out of Shinsei. Square, light and desperately cool.', barn: true,
+    shape: S({ L: 4.33, W: 1.67, H: 1.36, wb: 2.57, fo: 0.78, tr: 0.31, noseY: 0.76, hoodY: 0.89, deckY: 0.93, tailY: 0.9, cowl: 0.36, f1: 0.475, f2: 0.655, f3: 0.8, gw: 0.9, tum: 0.17, nw: 0.94, tw: 0.93, box: 0.7, lean: -0.04, leanR: 0.02, hip: 0.03, flare: 0.045, drop: 0.06, door: [0.385, 0.645], front: 'quadbox', rear: 'quad' }) },
+  { id: 'shinju', make: 'Toramaru', model: 'Shinju GT', year: '67', cls: 'tuner', price: 240000, tier: 4, mass: 1120, drive: 'RWD', engine: 's20', bay: ['s20', 's54', 'jz3'], gears: 5, grip: 0.98, front: 0.5, colour: '#f4f1e6', blurb: 'Fewer were built than you have fingers and toes, give or take a village. Long bonnet, tiny cabin.', barn: true,
+    shape: S({ L: 4.18, W: 1.61, H: 1.17, wb: 2.33, fo: 0.87, tr: 0.31, noseY: 0.6, hoodY: 0.8, deckY: 0.82, tailY: 0.78, cowl: 0.42, f1: 0.535, f2: 0.63, f3: 0.9, gw: 0.84, tum: 0.28, nw: 0.7, tw: 0.76, box: 0.05, lean: 0.2, leanR: 0.14, hip: 0.07, flare: 0.02, door: [0.44, 0.66], front: 'round', rear: 'oval' }) },
+  { id: 'kabine', make: 'Krüger', model: 'Kabine', year: '57', cls: 'euro', price: 120000, tier: 2, mass: 820, drive: 'RWD', engine: 'f4old', bay: ['f4old', 'ej25', 'flat6na'], gears: 4, grip: 0.95, front: 0.43, colour: '#7fa7a3', blurb: 'Weighs nothing, has no power, embarrasses everyone through a tight corner anyway.', barn: true,
+    shape: S({ L: 3.96, W: 1.67, H: 1.3, wb: 2.1, fo: 0.9, tr: 0.32, noseY: 0.6, hoodY: 0.83, deckY: 0.84, tailY: 0.72, cowl: 0.34, f1: 0.455, f2: 0.58, f3: 0.9, gw: 0.82, tum: 0.28, nw: 0.64, tw: 0.66, box: 0.0, lean: 0.24, leanR: 0.22, hip: 0.06, flare: 0.02, door: [0.38, 0.62], front: 'round', rear: 'oval' }) },
+  { id: 'sovereign', make: 'Holloway', model: 'Sovereign GTS', year: '68', cls: 'muscle', price: 95000, tier: 3, mass: 1430, drive: 'RWD', engine: 'v8old', bay: ['v8old', 'ls3', 'ls7', 'sc62', 'barra'], gears: 4, grip: 0.92, front: 0.56, colour: '#d8a51d', blurb: 'The one your uncle had, sold for two thousand dollars, and has never stopped talking about.', barn: true,
+    shape: S({ L: 4.6, W: 1.82, H: 1.37, wb: 2.82, fo: 0.8, tr: 0.335, noseY: 0.78, hoodY: 0.92, deckY: 0.95, tailY: 0.91, cowl: 0.35, f1: 0.465, f2: 0.62, f3: 0.84, gw: 0.87, tum: 0.22, nw: 0.9, tw: 0.88, box: 0.5, lean: 0.02, leanR: 0.08, hip: 0.05, flare: 0.02, drop: 0.06, door: [0.375, 0.645], front: 'quadbox', rear: 'bar' }) },
+  { id: 'notte', make: 'Vettoria', model: 'Notte 365', year: '70', cls: 'exotic', price: 380000, tier: 5, mass: 1380, drive: 'RWD', engine: 'v12old', bay: ['v12old', 'v12it', 'v8it'], gears: 5, grip: 1.02, front: 0.51, colour: '#8f1018', blurb: 'Front-engined V12 from when the brochure simply said "fast". A coast-to-coast record holder in spirit.', barn: true,
+    shape: S({ L: 4.43, W: 1.78, H: 1.23, wb: 2.4, fo: 0.95, tr: 0.335, noseY: 0.57, hoodY: 0.84, deckY: 0.86, tailY: 0.82, cowl: 0.42, f1: 0.54, f2: 0.64, f3: 0.9, gw: 0.85, tum: 0.27, nw: 0.78, tw: 0.82, box: 0.2, lean: 0.22, leanR: 0.1, hip: 0.05, flare: 0.02, door: [0.44, 0.67], front: 'popup', rear: 'quad' }) },
+  { id: 'farmhand', make: 'Bronson', model: 'Farmhand', year: '56', cls: 'muscle', price: 56000, tier: 2, mass: 1520, drive: 'RWD', engine: 'v8old', bay: ['v8old', 'ls3', 'hemi', 'sc62', 'td42'], gears: 4, grip: 0.86, front: 0.58, colour: '#5f8f86', blurb: 'Hauled apples for thirty years, then hid from retirement. Takes a blower like it was born for it.', barn: true,
+    shape: S({ L: 4.75, W: 1.9, H: 1.7, wb: 2.92, fo: 0.8, tr: 0.36, gc: 0.22, noseY: 0.98, hoodY: 1.13, deckY: 1.1, tailY: 1.1, cowl: 0.32, f1: 0.4, f2: 0.5, f3: 0.545, gw: 0.84, tum: 0.2, nw: 0.82, tw: 0.92, box: 0.15, lean: 0.06, leanR: 0.02, hip: 0.08, flare: 0.07, drop: 0.1, door: [0.345, 0.52], front: 'round', rear: 'posts', bed: [0.57, 0.97] }) },
+  { id: 'rallye', make: 'Adler', model: 'Rallye S1', year: '85', cls: 'euro', price: 210000, tier: 4, mass: 1090, drive: 'AWD', engine: 'i5t', bay: ['i5t', 's65', 'rb26'], gears: 5, grip: 1.02, front: 0.55, colour: '#f1efe6', blurb: 'Built for a rally class so fast it was cancelled. Anti-lag, box arches and no sense of mercy.', barn: true,
+    shape: S({ L: 4.24, W: 1.86, H: 1.36, wb: 2.22, fo: 0.98, tr: 0.33, gc: 0.19, noseY: 0.72, hoodY: 0.91, deckY: 1.0, tailY: 0.99, cowl: 0.36, f1: 0.48, f2: 0.66, f3: 0.86, gw: 0.84, tum: 0.19, nw: 0.93, tw: 0.95, box: 0.85, lean: 0.05, leanR: 0.02, hip: 0.02, flare: 0.085, door: [0.395, 0.64], front: 'quadbox', rear: 'block' }) },
   { id: 'vanrig', make: 'Kaze', model: 'Hauler', year: '12', cls: 'suv', price: 0, tier: 0, mass: 2100, drive: 'RWD', engine: 'i4vt', bay: [], gears: 5, grip: 0.8, front: 0.5, colour: '#e9e9e4', blurb: '', locked: true,
     shape: S({ L: 4.9, W: 1.88, H: 1.98, wb: 2.9, fo: 0.8, tr: 0.33, gc: 0.2, noseY: 0.98, hoodY: 1.16, deckY: 1.2, tailY: 1.2, cowl: 0.12, f1: 0.27, f2: 0.96, f3: 0.99, gw: 0.95, tum: 0.09, nw: 0.86, tw: 0.95, doors: 4, door: [0.2, 0.4], front: 'slim', rear: 'posts', box: 0.6 }) },
 ];
@@ -89,6 +104,11 @@ export const ENGINES: Record<string, Engine> = Object.fromEntries(([
   ['v12it', '6.5 V12', 'v12', 544, 720, 8500, 235, 0, 88000, 'Twelve cylinders, no turbos, no apologies.', 0.68],
   ['w16', '8.0 quad-turbo W16', 'w16', 820, 1250, 6800, 400, 1, 260000, 'Sixteen cylinders. Four turbos. Ten radiators.', 0.4],
   ['vr38', '3.8 twin-turbo V6', 'v6', 408, 630, 7100, 276, 1, 42000, 'The modern supercar-killer, built by hand.', 0.5],
+  ['s20', '2.0 twin-cam six', 'i6', 132, 190, 7600, 190, 0, 0, 'A racing engine with number plates.', 0.7],
+  ['f4old', '1.6 pushrod flat-four', 'f4', 70, 130, 5600, 110, 0, 0, 'Seventy kilowatts and a great deal of optimism.', 0.6],
+  ['v8old', '5.3 carbureted V8', 'v8', 190, 420, 5600, 250, 0, 0, 'Four-barrel, points ignition, smells wonderful.', 0.55],
+  ['v12old', '4.4 six-carb V12', 'v12', 262, 431, 7700, 230, 0, 0, 'Six twin-choke carburettors, all slightly disagreeing.', 0.7],
+  ['i5t', '2.1 turbo five', 'v6', 331, 480, 8000, 160, 1, 0, 'Off-beat five-cylinder bark and a turbo the size of a bucket.', 0.66],
   ['td42', '4.2 turbo-diesel six', 'd6', 150, 520, 4200, 330, 1, 0, 'Idles up cliffs.', 0.42],
 ] as [string, string, Engine['kind'], number, number, number, number, number, number, string, number][]).map(([id, name, kind, kw, nm, red, mass, turbo, cost, note, peak]) => [id, { id, name, kind, kw, nm, red, mass, turbo, cost, note, peak }]));
 
@@ -96,7 +116,7 @@ export const ENGINES: Record<string, Engine> = Object.fromEntries(([
 export interface Build {
   car: string; engine: string; tune: number; boost: number; gearbox: number; tyres: number; susp: number; brakes: number; weight: number; nitro: number; armour: number; weapon: number;
   kit: number; spoiler: number; hood: number; wheels: number; rimCol: string; ride: number; camber: number; exhaust: number; roof: number; tint: number; glow: string;
-  paint: string; finish: number; vinyl: number; vinylCol: string; num: string; own?: string[];
+  paint: string; finish: number; vinyl: number; vinylCol: string; num: string; own?: string[]; worn?: number;
 }
 export const stock = (car: string): Build => { const c = carById(car); return { car, engine: c.engine, tune: 0, boost: 0, gearbox: 0, tyres: c.cls === 'offroad' ? 3 : 0, susp: 0, brakes: 0, weight: 0, nitro: 0, armour: 0, weapon: 0, kit: 0, spoiler: 0, hood: 0, wheels: c.cls === 'muscle' ? 1 : c.cls === 'offroad' ? 5 : c.cls === 'exotic' ? 4 : 0, rimCol: '#b9bdc2', ride: 0, camber: 0, exhaust: 0, roof: 0, tint: 1, glow: '', paint: c.colour, finish: 0, vinyl: 0, vinylCol: '#ffffff', num: '27' }; };
 export interface Opt { n: string; cost: number; d?: string }
@@ -137,9 +157,9 @@ export function statsOf(b: Build): Stats {
   const c = carById(b.car), e = ENGINES[b.engine], e0 = ENGINES[c.engine], s = c.shape;
   const boost = [0, 0.22, 0.18, 0.45][b.boost], tune = [0, 0.12, 0.26, 0.42][b.tune];
   const mass = (c.mass + (e.mass - e0.mass) + (b.boost ? 25 : 0)) * [1, 0.95, 0.91, 0.86][b.weight] + [0, 120, 260][b.armour] + (b.weapon ? 40 * b.weapon : 0) + (b.roof === 4 ? 70 : 0);
-  const kw = e.kw * (1 + tune) * (1 + boost), nm = e.nm * (1 + tune * 0.85) * (1 + boost), red = e.red * [1, 1.02, 1.05, 1.08][b.tune];
+  const wr = b.worn ? 0.62 : 1, kw = e.kw * wr * (1 + tune) * (1 + boost), nm = e.nm * wr * (1 + tune * 0.85) * (1 + boost), red = e.red * [1, 1.02, 1.05, 1.08][b.tune];
   const wing = [0, 0.05, 0.04, 0.1, 0.24, 0.34, 0.12][b.spoiler], kit = [0, 0.05, 0.1, 0.16, 0.06][b.kit], wide = b.kit === 2 || b.kit === 3 ? 0.035 : 0;
-  const ty = [[1, 1, 0.66], [1.1, 1.1, 0.5], [1.0, 0.9, 0.55], [0.9, 0.9, 0.93], [1.18, 1.18, 0.4]][b.tyres], g = c.grip + wide + [0, 0.015, 0.04, 0][b.susp];
+  const ty = [[1, 1, 0.66], [1.1, 1.1, 0.5], [1.0, 0.9, 0.55], [0.9, 0.9, 0.93], [1.18, 1.18, 0.4]][b.tyres], g = c.grip * (b.worn ? 0.88 : 1) + wide + [0, 0.015, 0.04, 0][b.susp];
   const cda = (0.3 + (s.H - 1.2) * 0.22) * s.W * s.H * 0.86 + wing * 0.35;
   const top = Math.min(118, Math.cbrt((kw * 1000 * 0.74) / (0.5 * 1.2 * cda)));
   const ng = Math.max(c.gears, b.gearbox >= 2 ? 6 : 0), first = 15.5 + top * 0.02, gears: number[] = []; // speed at redline in each gear, m/s
@@ -148,7 +168,7 @@ export function statsOf(b: Build): Stats {
   const launch = Math.min(1, (c.drive === 'AWD' ? 1 : c.drive === 'RWD' ? 0.64 + (0.5 - c.front) * 0.5 : 0.58) * grip);
   const zero = 100 / 3.6 / (launch * 9.8) * 0.62 + (mass * 27.8 * 27.8 / 2) / (kw * 1000 * 0.82) + [0.45, 0.35, 0.25, 0.1][b.gearbox];
   const rating = Math.round(clamp(pw / 560) * 430 + clamp((grip - 0.75) / 0.75) * 330 + clamp(top / 112) * 190 + [0, 10, 25, 45][b.brakes] + (wing + kit) * 90 + b.nitro * 12);
-  return { mass, kw, nm, red, gears, final: 1, grip: g * ty[0], gripR: g * ty[1], dirt: ty[2] * (c.cls === 'offroad' ? 1.04 : c.id === 'hoshi' ? 1.05 : 1) + (b.susp === 3 ? 0.05 : 0), df: wing + kit, drag: cda, brake: [1, 1.08, 1.18, 1.28][b.brakes], shift: [0.34, 0.24, 0.17, 0.07][b.gearbox], drive: c.drive, front: c.front, wb: s.wb, tr, nitro: b.nitro, hp: 100 + [0, 70, 150][b.armour] + (mass - 1200) * 0.03,
+  return { mass, kw, nm, red, gears, final: 1, grip: g * ty[0], gripR: g * ty[1], dirt: ty[2] * (c.cls === 'offroad' ? 1.04 : c.id === 'hoshi' ? 1.05 : 1) + (b.susp === 3 ? 0.05 : 0), df: wing + kit, drag: cda, brake: [1, 1.08, 1.18, 1.28][b.brakes], shift: [0.34, 0.24, 0.17, 0.07][b.gearbox], drive: c.drive, front: c.front, wb: s.wb, tr, nitro: b.worn ? 0 : b.nitro, hp: 100 + [0, 70, 150][b.armour] + (mass - 1200) * 0.03,
     peak: e.peak, lag: Math.min(1, (e.turbo === 1 ? 0.45 : 0) + [0, 0.35, 0, 0.75][b.boost]), top, zero, rating, travel: c.cls === 'offroad' ? 0.28 : b.susp === 3 ? 0.22 : 0.12, roll: [1, 0.8, 0.6, 1.25][b.susp] * (s.H / 1.35), track: s.W * 0.84, L: s.L, W: s.W, kind: e.kind, turbo: Math.max(e.turbo === 2 || b.boost === 2 ? 2 : 0, e.turbo === 1 || b.boost === 1 || b.boost === 3 ? 1 : 0), h: s.H };
 }
 /** Torque as a share of peak across the rev range. */

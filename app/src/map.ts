@@ -1,5 +1,6 @@
 // The world as data: terrain height, roads, surfaces, the road graph and routes. No rendering here, so it runs in tests too.
 import { clamp, fbm, lerp, noise, rng, smooth } from './util';
+import { JUMPS, PLACES, RAMP, type Site } from './places';
 
 export type Surf = 'asphalt' | 'dirt' | 'grass' | 'sand' | 'concrete' | 'water';
 export type District = 'europe' | 'tokyo' | 'miami' | 'australia' | 'heartland';
@@ -35,6 +36,7 @@ export function baseHeight(x: number, z: number) {
   h = lerp(h, 12, box(x, z, 330, 260, 1010, 960, 110)); h = lerp(h, 12, box(x, z, -1230, 360, -60, 560, 90));
   h = lerp(h, 13, box(x, z, -930, 1000, -140, 1780, 100));
   h = lerp(h, -5, box(x, z, 2075, 1080, 2215, 2360, 45));                                        // lagoon
+  h = lerp(h, 9, smooth(330, 210, Math.hypot((x - 400) * 0.8, z + 560))); h = lerp(h, -7, smooth(190, 120, Math.hypot((x - 400) * 0.8, z + 560) + (noise(x / 50, z / 50) - 0.5) * 50)); // Mirror Lake
   const e = Math.max(Math.abs(x), Math.abs(z)) + (fbm(x / 300 + 5, z / 300, 3) - 0.5) * 260;
   const east = x > 2000 && z > 700 ? smooth(2500, 2590, x) : 0;
   const land = Math.min(smooth(2900, 2690, e), 1 - east);
@@ -93,6 +95,21 @@ export const ROADS: RoadDef[] = [
   { id: 'ironlink', name: 'Ironyard Gate', kind: 'lane', w: 10, snap: true, pts: [[-220, 1300], [-90, 1310], [55, 1290]] },
   { id: 'ocean', name: 'Ocean Drive', kind: 'street', w: 15, pts: [[2330, 1090], [2330, 1300], [2330, 1600], [2330, 1900], [2330, 2330]], straight: true },
   { id: 'collins', name: 'Pelican Avenue', kind: 'street', w: 12, pts: [[2330, 1090], [2430, 1090], [2430, 2330], [2330, 2330]], straight: true },
+  // ---- back roads through the middle
+  { id: 'lake', name: 'Lakeside Road', kind: 'lane', w: 11, snap: true, pts: [[-110, -800], [80, -850], [330, -830], [560, -800], [700, -930], [640, -1120], [790, -1270], [960, -1180], [1080, -1250]] },
+  { id: 'orchard', name: 'Orchard Lane', kind: 'lane', w: 10.5, snap: true, pts: [[700, -60], [760, -220], [900, -420], [880, -640], [760, -780], [690, -890]] },
+  { id: 'wind', name: 'Windrow Track', kind: 'dirt', w: 10, snap: true, pts: [[890, -520], [1100, -600], [1350, -560], [1600, -680], [1880, -640], [2150, -850]] },
+  { id: 'mill', name: 'Sawmill Road', kind: 'lane', w: 10.5, snap: true, pts: [[-1050, -250], [-960, -420], [-1060, -580], [-1270, -640], [-1400, -800], [-1650, -1000]] },
+  { id: 'solar', name: 'Array Track', kind: 'dirt', w: 10, snap: true, pts: [[-980, -480], [-780, -560], [-540, -520], [-320, -580], [-115, -620]] },
+  { id: 'obs', name: 'Highmoor Road', kind: 'lane', w: 10.5, snap: true, pts: [[-2170, -150], [-2360, -260], [-2500, -440], [-2420, -640], [-2540, -840], [-2440, -1060], [-2240, -1120], [-2060, -1240], [-1860, -1200], [-1650, -1000]] },
+  { id: 'vine', name: 'Vineyard Road', kind: 'lane', w: 10.5, snap: true, pts: [[1200, -250], [1180, -60], [1290, 100], [1200, 300], [1090, 440], [1200, 620], [1400, 680], [1480, 850], [1640, 1030]] },
+  { id: 'canyon', name: 'Wreck Track', kind: 'dirt', w: 10, snap: true, pts: [[1270, 150], [1460, 60], [1660, 120], [1850, 60], [2060, 300]] },
+  { id: 'marsh', name: 'Marsh Road', kind: 'lane', w: 10.5, snap: true, pts: [[60, 1300], [250, 1380], [450, 1320], [640, 1180], [840, 1240], [960, 1420], [1190, 1500]] },
+  { id: 'swamp', name: 'Billabong Track', kind: 'dirt', w: 10, snap: true, pts: [[400, 1345], [440, 1560], [620, 1700], [580, 1920], [700, 2090], [620, 2290]] },
+  { id: 'scrub', name: 'Scrub Track', kind: 'dirt', w: 10, snap: true, pts: [[-1200, 1200], [-1040, 980], [-860, 820], [-620, 780], [-380, 840], [-180, 760], [-20, 700]] },
+  { id: 'south', name: 'Roadhouse Road', kind: 'lane', w: 10.5, snap: true, pts: [[-600, 2250], [-560, 2060], [-380, 1940], [-200, 2000], [10, 1800]] },
+  { id: 'east', name: 'Cape Contrary Road', kind: 'lane', w: 10.5, snap: true, pts: [[2220, -300], [2400, -330], [2540, -180], [2500, 60], [2560, 280], [2420, 440], [2240, 400], [2060, 300]] },
+  { id: 'north', name: 'North Coast Road', kind: 'lane', w: 10.5, snap: true, pts: [[-330, -2350], [-200, -2500], [20, -2560], [230, -2640], [420, -2680], [560, -2570]] },
 ];
 
 const crPoint = (p: number[][], i: number, t: number, closed: boolean, k: number) => {
@@ -106,7 +123,8 @@ export interface Ground { y: number; surf: Surf; road: Samp | null; lat: number;
 export class WorldMap {
   roads: Road[] = []; h = new Float32Array(N * N); all: Samp[] = []; idx = new Map<Samp, number>(); adj: [number, number][][] = [];
   private cells = new Map<number, Samp[]>(); crossings: { x: number; z: number; y: number; a: Samp; b: Samp }[] = [];
-  constructor() { this.makeRoads(); this.makeHeights(); this.makeGraph(); }
+  sites: Site[] = []; ramps: { id: string; x: number; z: number; y: number; tx: number; tz: number }[] = [];
+  constructor() { this.makeRoads(); this.makeSites(); this.makeHeights(); this.makeGraph(); }
   private makeRoads() {
     for (const d of ROADS) {
       const P = d.pts.map((p) => [...p]);
@@ -164,9 +182,17 @@ export class WorldMap {
     for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const l = this.cells.get(i * 512 + j); if (l) for (const s of l) o.push(s); }
     return o;
   }
+  spot(road: string, f: number) { const r = this.roads.find((q) => q.id === road)!; return r.s[clamp(Math.round(f * (r.s.length - 1)), 0, r.s.length - 1)]; }
+  private makeSites() {
+    for (const p of PLACES) {
+      const s = this.spot(p.road, p.f), nx = -s.tz * p.side, nz = s.tx * p.side, R = p.k === 'barn' ? 15 : p.k === 'fuel' ? 19 : 25, o = s.w / 2 + (p.out ?? R + 5), x = s.x + nx * o, z = s.z + nz * o;
+      this.sites.push({ ...p, x, z, y: p.k === 'barn' ? Math.max(3.6, baseHeight(x, z)) : s.y - 0.2, tx: p.k === 'barn' ? x - nx * 12 : s.x + nx * (s.w / 2 + 7), tz: p.k === 'barn' ? z - nz * 12 : s.z + nz * (s.w / 2 + 7), rot: Math.atan2(-nx, -nz), R });
+    }
+    for (const j of JUMPS) { const s = this.spot(j.road, j.f); this.ramps.push({ id: j.id, x: s.x, z: s.z, y: s.y, tx: s.tx * j.dir, tz: s.tz * j.dir }); }
+  }
   private makeHeights() {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x = -HALF + i * CELL, z = -HALF + j * CELL; let h = baseHeight(x, z), sw = 0, sy = 0, mw = 0, lo = 1e9;
+      const x = -HALF + i * CELL, z = -HALF + j * CELL; let h = baseHeight(x, z); for (const q of this.sites) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.R + 46) h = lerp(h, q.y, 1 - smooth(q.R + 4, q.R + 46, d)); } let sw = 0, sy = 0, mw = 0, lo = 1e9;
       for (const s of this.near(x, z, 52)) {
         if (s.bridge) continue;
         const dx = x - s.x, dz = z - s.z, al = dx * s.tx + dz * s.tz; if (Math.abs(al) > STEP * 1.6) continue;
@@ -190,6 +216,10 @@ export class WorldMap {
   private tmp: Ground = { y: 0, surf: 'grass', road: null, lat: 0, edge: false };
   /** Surface under a point. `y` picks between stacked roads (expressway over street). */
   ground(x: number, z: number, y: number, out: Ground = this.tmp): Ground {
+    this.flat(x, z, y, out); for (const r of this.ramps) { const dx = x - r.x, dz = z - r.z; if (dx > 9 || dx < -9 || dz > 9 || dz < -9) continue; const al = dx * r.tx + dz * r.tz + RAMP.len / 2, la = dz * r.tx - dx * r.tz; if (al < 0 || al > RAMP.len || Math.abs(la) > RAMP.w / 2) continue; const yy = out.y + (RAMP.h * al) / RAMP.len; if (yy < y + 0.35) out.y = yy; }
+    return out;
+  }
+  private flat(x: number, z: number, y: number, out: Ground): Ground {
     const th = this.terrain(x, z) + (this.pad(x, z) ? 0.42 : 0); let best = -1e9, bs: Samp | null = null, bl = 0, blend = 1;
     const ci = Math.floor((x + 4000) / 32), cj = Math.floor((z + 4000) / 32);
     for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
@@ -236,8 +266,8 @@ export class WorldMap {
     const o: Samp[] = []; for (let u = en; u !== -1; u = P[u]) o.push(this.all[u]); return o.reverse();
   }
   /** Turn waypoints into a smooth drivable line along real roads. */
-  route(way: [number, number][], closed: boolean, only?: string[]): Route {
-    const allow = only ? (r: Road) => only.includes(r.id) : (r: Road) => r.kind !== 'dirt' && r.kind !== 'arena' && r.kind !== 'track';
+  route(way: [number, number][], closed: boolean, only?: string[], dirt = false): Route {
+    const allow = only ? (r: Road) => only.includes(r.id) : (r: Road) => (dirt || r.kind !== 'dirt') && r.kind !== 'arena' && r.kind !== 'track';
     const el = !!only?.includes('wangan');
     const w = way.map(([x, z]) => this.nearest(x, z, el ? 19 : NaN, allow)); let p: Samp[] = [];
     for (let i = 0; i < w.length - (closed ? 0 : 1); i++) { const seg = this.path(w[i], w[(i + 1) % w.length], allow); p = p.concat(p.length ? seg.slice(1) : seg); }
