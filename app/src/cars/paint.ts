@@ -32,6 +32,9 @@ export function paintSkin(F: Form, size: number, aniso = 8): Skin {
   // ------------------------------------------------ side
   on('side');
   const A = (f: number) => f * L, rk = s.gc, arch = (zw: number) => L / 2 - zw;
+  if (!b.vinyl && s.stripe) { const [c, y0, y1] = s.stripe, yy = (t: number) => lerp(rk, s.deckY, t); go(poly([[0, yy(y0)], [L, yy(y0)], [L, yy(y1)], [0, yy(y1)]]), { col: c, rough: 0.3, metal: 0, coat: fc }); }
+  if (s.clad) { go(poly([[0, 0], [L, 0], [L, rk + s.clad], [0, rk + s.clad]]), { col: '#1b1d1f', rough: 0.82, metal: 0, coat: 0 }); if (s.H > 1.5) for (const zw of [F.zf, F.zr]) go(circ(arch(zw), s.tr, F.Ra + 0.075), { col: '#1b1d1f', rough: 0.82, metal: 0, coat: 0 }); }
+  if (s.roofCol && b.roof !== 1) { const u: Pt[] = [], d: Pt[] = []; for (let i = 0; i <= 40; i++) { const f = lerp(s.f1 - 0.015, s.f3, i / 40); u.push([A(f), F.roof(f) + 0.05]); d.push([A(f), F.belt(f) + 0.03]); } go(poly(u.concat(d.reverse())), { col: s.roofCol, rough: 0.8, metal: 0, coat: 0, bump: 150 }); }
   const ga: Ink = { col: 'rgba(0,0,0,.16)' }; go(poly([[0, rk], [L, rk], [L, rk + 0.12], [0, rk + 0.12]]), ga);
   go(poly([[0, 0], [L, 0], [L, rk + 0.045], [0, rk + 0.045]]), BLK);
   if (s.tr > 0.4 || b.roof === 4) for (const zw of [F.zf, F.zr]) go(circ(arch(zw), s.tr, F.Ra + 0.06), { col: '#17191b', rough: 0.8, metal: 0, coat: 0 });
@@ -40,13 +43,14 @@ export function paintSkin(F: Form, size: number, aniso = 8): Skin {
     const hatch = s.f3 > 0.94 && s.f2 > 0.8, end = hatch ? s.f2 - 0.012 : lerp(s.f2, s.f3, s.quarter ? 0.62 : s.bed ? 0.1 : 0.36), up: Pt[] = [], dn: Pt[] = [];
     for (let i = 0; i <= 60; i++) { const f = lerp(s.cowl, end, i / 60), t = F.roof(f) - 0.075 - 0.03 * (f < s.f1 ? 1 : 0), d = Math.max(F.belt(f), F.edge(f) - 0.02) + 0.045; if (t - d > 0.015) { up.push([A(f), t]); dn.push([A(f), d]); } }
     const p = up.concat(dn.reverse()); if (p.length > 4) {
-      go(soft(p, 0.05), BLK, 0.035); go(soft(p, 0.05), { ...BLK, bump: 110 }); go(soft(p.map(([a, y]) => [a, y]), 0.05), GL);
+      const wr = s.gap ?? 0.05, TR: Ink = s.chrome ? { col: '#d3d8da', rough: 0.14, metal: 1, coat: 1 } : BLK; go(soft(p, wr), TR, s.chrome ? 0.045 : 0.035); go(soft(p, wr), { ...BLK, bump: 110 }); go(soft(p.map(([a, y]) => [a, y]), wr), GL);
       const bp = (f: number, w: number) => go(poly([[A(f) - w / 2, F.belt(f) + 0.02], [A(f) + w / 2, F.belt(f) + 0.02], [A(f) + w / 2 + 0.02, F.roof(f) - 0.06], [A(f) - w / 2 + 0.02, F.roof(f) - 0.06]]), { ...BLK, rough: 0.2, coat: 1 });
       bp(s.door[1], 0.06); if (s.doors === 4) bp(s.door[1] + 0.19 * (s.bed ? 0.75 : 1), 0.05);
       if (s.quarter && s.tr > 0.38 && !s.bed) bp(0.83, 0.06);
-      go(poly([[A(s.cowl + 0.06), F.belt(s.cowl + 0.06) + 0.035], [A(end), F.belt(end) + 0.035]], false), { col: s.H > 1.4 || b.car === 'stampede' ? '#b9bec2' : '#090a0b', rough: 0.2, metal: 1, coat: 1 }, 0.012);
+      go(poly([[A(s.cowl + 0.06), F.belt(s.cowl + 0.06) + 0.035], [A(end), F.belt(end) + 0.035]], false), { col: s.chrome ? '#d3d8da' : '#090a0b', rough: 0.2, metal: 1, coat: 1 }, 0.012);
     }
   }
+  // (doors)
   const door = (f0: number, f1: number, cut = 0) => {
     const y0 = rk + 0.1, yt = F.belt(f1) + 0.03, r = 0.09; go(() => { CTX.moveTo(A(f0) + 0.03, F.belt(f0) + 0.02); CTX.quadraticCurveTo(A(f0) - 0.02, lerp(y0, yt, 0.6), A(f0), y0 + r); CTX.quadraticCurveTo(A(f0), y0, A(f0) + r, y0); CTX.lineTo(A(f1) - r - cut, y0); if (cut) CTX.quadraticCurveTo(A(f1) - cut * 0.4, y0 + 0.14, A(f1), y0 + 0.4); else { CTX.quadraticCurveTo(A(f1), y0, A(f1) + 0.005, y0 + r); } CTX.lineTo(A(f1) + 0.035, yt); }, GAP, 0.009);
     const hy = F.belt(f1) - 0.13, hx = A(f1) - 0.15; go(soft([[hx - 0.085, hy - 0.018], [hx + 0.085, hy - 0.018], [hx + 0.085, hy + 0.02], [hx - 0.085, hy + 0.02]], 0.015), { col: 'rgba(0,0,0,.45)', bump: 70 }); go(soft([[hx - 0.08, hy - 0.004], [hx + 0.08, hy - 0.004], [hx + 0.08, hy + 0.018], [hx - 0.08, hy + 0.018]], 0.01), { ...BODY, bump: 190 });
@@ -65,6 +69,7 @@ export function paintSkin(F: Form, size: number, aniso = 8): Skin {
   const gw = (f: number) => F.ghw(f) - s.tum * Math.max(0, F.roof(f) - F.belt(f)) * 0.95 - 0.1;
   const scr = band(s.cowl + 0.004, s.f1 - 0.012, gw); go(soft(scr, 0.04), BLK, 0.03); go(soft(scr, 0.04), GL);
   if (!(s.f3 > 0.94 && s.f2 > 0.9) && !s.bed) { const re = band(s.f2 + 0.016, s.f3 - (s.f3 > 0.9 ? 0.05 : 0.014), gw); go(soft(re, 0.04), BLK, 0.03); go(soft(re, 0.04), GL); for (let i = 1; i < 9 && s.H > 1.2; i++) { const f = lerp(s.f2 + 0.02, s.f3 - 0.03, i / 9); go(poly([[A(f), gw(f) - 0.05], [A(f), -gw(f) + 0.05]], false), { col: 'rgba(140,80,40,.25)' }, 0.003); } if (s.cowl < 0.27) for (let i = 0; i < 6; i++) { const f = lerp(s.f2 + 0.05, s.f3 - 0.05, i / 5); go(poly([[A(f), gw(f) * 0.85], [A(f), -gw(f) * 0.85]], false), { ...BLK, bump: 30 }, 0.03); } }
+  if (s.roofCol && b.roof !== 1) { const rb = band(s.f1 - 0.004, s.f3 - 0.002, (f) => gw(f) + 0.16); const keep = poly(rb), c = s.roofCol; for (const v of g) { v.save(); v.beginPath(); CTX = v; keep(); const z = band(s.f2 + 0.016, s.f3 - (s.f3 > 0.9 ? 0.05 : 0.014), gw); soft(z, 0.04)(); v.clip('evenodd'); } go(keep, { col: c, rough: 0.8, metal: 0, coat: 0, bump: 150 }); for (const v of g) v.restore(); }
   if (b.roof === 1) go(poly(band(s.f1 + 0.006, s.f2 - 0.004, (f) => gw(f) + 0.06)), CARB);
   const hd = (f: number) => F.hw * F.plan(f) * 0.8, dark = b.hood === 3; if (dark) { go(poly(band(0.035, s.cowl - 0.012, hd)), CARB); }
   go(poly(band(0.035, s.cowl - 0.01, hd)), GAP, 0.009);

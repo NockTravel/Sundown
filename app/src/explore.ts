@@ -13,7 +13,7 @@ export class Explore {
   mesh: SiteMeshes; near: Site | null = null; private zone = ''; private zs = 0; private zBest = 0; private zt = 0; private air: { id: string; x: number; z: number } | null = null; private last = new Map<string, number>(); private car: { id: string; m: CarModel } | null = null; private fuelT = 0; private t = 0; private px = 0; private pz = 0; zoneUi: { n: string; s: number; st: [number, number, number] } | null = null;
   constructor(private g: Game) { this.mesh = buildSites(g.world, g.save.boards); for (const i of g.save.boards) this.hideBoard(i); }
   private hideBoard(i: number) { const b = this.g.world.layout.boards[i]; if (!b) return; const c = this.g.world.layout.solids.at(b.x, b.z); for (const p of c?.p ?? []) if (p.kind === 2 && p.id === i) p.down = 1; }
-  get sites() { return this.g.map.sites; } known(s: Site) { return s.k === 'dealer' || s.k === 'fuel' || this.g.save.seenPl.includes(s.id); }
+  get sites() { return this.g.map.sites; } known(s: Site) { return s.k === 'dealer' || s.k === 'shop' || s.k === 'fuel' || this.g.save.seenPl.includes(s.id); }
   stars() { const s = this.g.save.stunts; let n = 0; for (const a of [...TRAPS, ...JUMPS, ...ZONES]) n += star(s[a.id] ?? 0, a.st); return n; }
   /** Barns whose rumour has reached you. One to start, then one more every couple of Ledger names or twelve stars. */
   rumours() { const s = this.g.save, n = 2 + Math.floor(s.bosses / 2) + Math.floor(this.stars() / 12) + Math.floor(s.boards.length / 10); return this.sites.filter((q) => q.k === 'barn').filter((q, i) => i < n || s.barns.includes(q.car!)); }
@@ -37,8 +37,8 @@ export class Explore {
     this.px = v.x; this.pz = v.z; void clamp; void this.zBest; void THREE;
   }
   drop() { if (this.car) { this.g.view.scene.remove(this.car.m.group); this.car.m.dispose(); this.car = null; } }
-  prompt() { const q = this.near; if (!q) return ''; return q.k === 'dealer' ? `Browse ${q.n}` : q.k === 'barn' ? 'Look in the barn' : q.n; }
-  open() { const q = this.near; if (!q) return false; const g = this.g; if (q.k === 'dealer') { g.visitDealer(q); return true; } g.ui.placeCard(q); return true; }
+  prompt() { const q = this.near; if (!q) return ''; return q.k === 'dealer' ? `Browse ${q.n}` : q.k === 'shop' ? `Pull into ${q.n}` : q.k === 'barn' ? 'Look in the barn' : q.n; }
+  open() { const q = this.near; if (!q) return false; const g = this.g; if (q.k === 'dealer') { g.visitDealer(q); return true; } if (q.k === 'shop') { g.visitShop(q); return true; } g.ui.placeCard(q); return true; }
   /** Drive the wreck out of the barn. */
   claim(q: Site) { const g = this.g, s = g.save; if (s.cars.length >= 7) return false; const b = this.barnBuild(q.car!); s.barns.push(q.car!); s.cars.push(b); s.cur = s.cars.length - 1; s.rep += 60; this.drop(); g.setCar({ ...b }); g.player.place3(q.tx, q.tz, q.rot, 999); g.snapCam(); g.audio.cash(); g.persist(); const c = carById(b.car); g.ui.toast(`BARN FIND ${s.barns.length} of ${BARNS}`, `${c.year ? '’' + c.year + ' ' : ''}${c.make} ${c.model}`, 'good'); g.ui.radioSeq([['dell', s.barns.length === BARNS ? 'That’s all seven. I need to sit down.' : ['Is that what I think it is? Bring it home. Slowly.', 'You found WHAT? Don’t let it rain on it.', 'I can smell the mice from here. Bring it in, I’ll fix it.'][s.barns.length % 3]]]); return true; }
   restoreCost(b: Build) { return Math.round((4000 + carById(b.car).price * 0.11) / 100) * 100; }

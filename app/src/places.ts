@@ -1,8 +1,8 @@
 // Everything to find between the races: back-road places, dealers, barns, jumps, speed traps and drift zones.
-export type PlaceKind = 'dealer' | 'fuel' | 'job' | 'barn';
-export type Look = 'showroom' | 'fuel' | 'diner' | 'farm' | 'mill' | 'wind' | 'solar' | 'dome' | 'cinema' | 'light' | 'camp' | 'boat' | 'wine' | 'plane' | 'tanks' | 'motel' | 'barn' | 'market' | 'chapel' | 'mine';
+export type PlaceKind = 'dealer' | 'shop' | 'fuel' | 'job' | 'barn';
+export type Look = 'showroom' | 'workshop' | 'fuel' | 'diner' | 'farm' | 'mill' | 'wind' | 'solar' | 'dome' | 'cinema' | 'light' | 'camp' | 'boat' | 'wine' | 'plane' | 'tanks' | 'motel' | 'barn' | 'market' | 'chapel' | 'mine';
 export interface JobDef { n: string; kind: 'courier' | 'taxi' | 'hot' | 'duel'; to: string; pay: number; time: number; say: [string, string][]; done: string }
-export interface Place { id: string; n: string; k: PlaceKind; look: Look; road: string; f: number; side: 1 | -1; out?: number; blurb: string; stock?: string[]; car?: string; hint?: string; job?: JobDef; pal?: string }
+export interface Place { id: string; n: string; k: PlaceKind; look: Look; road: string; f: number; side: 1 | -1; out?: number; blurb: string; stock?: string[]; car?: string; hint?: string; job?: JobDef; pal?: string; good?: 'perf' | 'style' }
 export interface Site extends Place { x: number; z: number; y: number; tx: number; tz: number; rot: number; R: number } // centre, and the trigger spot by the road
 const J = (n: string, kind: JobDef['kind'], to: string, pay: number, time: number, who: string, a: string, b: string, done: string): JobDef => ({ n, kind, to, pay, time, say: [[who, a], [who, b]], done });
 export const PLACES: Place[] = [
@@ -12,6 +12,12 @@ export const PLACES: Place[] = [
   { id: 'dl_miami', n: 'Sunset Exotics', k: 'dealer', look: 'showroom', road: 'marsh', f: 0.9, side: -1, pal: '#25d8ff', stock: ['tempesta', 'marauder', 'stelvio'], blurb: 'Costa Palma’s loudest lot. Cash, cards or a very good watch.' },
   { id: 'dl_oz', n: 'Coolibah Car Yard', k: 'dealer', look: 'showroom', road: 'main', f: 0.33, side: 1, pal: '#ffae1f', stock: ['ute', 'falkner', 'nomad', 'outrider'], blurb: 'V8s, utes and one bloke called Trev.' },
   { id: 'dl_heart', n: 'Big Sky Motors', k: 'dealer', look: 'showroom', road: 'spine', f: 0.27, side: 1, pal: '#ff6a3a', stock: ['stampede', 'hoshi', 'trophy', 'kaze'], blurb: 'Muscle, trucks and rally cars under one very big flag.' },
+  // ---- mod shops: every part, and 15% off whatever they are known for
+  { id: 'sh_tokyo', n: 'Midnight Aero', k: 'shop', look: 'workshop', road: 'tz1', f: 0.31, side: 1, pal: '#ff2f9e', good: 'style', blurb: 'Kits, wings and paint. Subtle is the next street over.' },
+  { id: 'sh_miami', n: 'Palm Coast Customs', k: 'shop', look: 'workshop', road: 'mz7', f: 0.16, side: 1, pal: '#25d8ff', good: 'style', blurb: 'Candy paint, big wheels, glow in every colour they make.' },
+  { id: 'sh_europe', n: 'Werkstatt Valmont', k: 'shop', look: 'workshop', road: 'vside', f: 0.22, side: -1, pal: '#c9a24a', good: 'perf', blurb: 'Precise, expensive and correct about everything.' },
+  { id: 'sh_oz', n: 'Blown Budget Dyno', k: 'shop', look: 'workshop', road: 'coast', f: 0.31, side: 1, pal: '#a8e01c', good: 'perf', blurb: 'If it fits, boost it. If it doesn’t fit, hammer.' },
+  { id: 'sh_heart', n: 'Crossway Speed Shop', k: 'shop', look: 'workshop', road: 'cross', f: 0.34, side: -1, pal: '#ff6a3a', good: 'perf', blurb: 'Crate engines, cold drinks and a dyno that never lies.' },
   // ---- fuel: roll in for repairs, tyres and nitrous
   ...([['fu1', 'Meridian Fuel North', 'ring', 0.965, 1], ['fu2', 'Crossway Fuel', 'cross', 0.46, 1], ['fu3', 'East Gate Fuel', 'ring', 0.315, -1], ['fu4', 'Palm Stop', 'ring', 0.47, 1], ['fu5', 'Last Chance Fuel', 'main', 0.7, 1], ['fu6', 'Alpine Fuel', 'ring', 0.84, 1], ['fu7', 'Southern Cross Fuel', 'ring', 0.6, 1]] as [string, string, string, number, 1 | -1][]).map(([id, n, road, f, side]): Place => ({ id, n, k: 'fuel', look: 'fuel', road, f, side, blurb: 'Slow down on the forecourt for repairs, tyres and a full bottle.' })),
   // ---- places with work going

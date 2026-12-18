@@ -8,7 +8,7 @@ const smax = (a: number, b: number, k = 0.06) => 0.5 * (a + b + Math.sqrt((a - b
 export interface Layout { K: number; KF: number; sideY: number; topY: number; capY: number; wT: number; S: number }
 export interface Form {
   s: Shape; b: Build; hw: number; zf: number; zr: number; Ra: number; yw: number; gc: number; fl: number;
-  plan(f: number): number; top(f: number): number; edge(f: number): number; belt(f: number): number; roof(f: number): number; ghw(f: number): number; sideX(f: number, y: number): number; lay: Layout; noseZ(y: number): number; tailZ(y: number): number; trackX(front: boolean): number; tyreW(front: boolean): number;
+  plan(f: number): number; top(f: number): number; edge(f: number): number; belt(f: number): number; roof(f: number): number; ghw(f: number): number; sideX(f: number, y: number): number; lay: Layout; capF(x: number, y: number): number; capR(x: number, y: number): number; noseZ(y: number): number; tailZ(y: number): number; trackX(front: boolean): number; tyreW(front: boolean): number;
 }
 export function form(b: Build): Form {
   const s = carById(b.car).shape, L = s.L, hw = s.W / 2, zf = L / 2 - s.fo, zr = zf - s.wb, lift = [0, -0.035, -0.065, 0.07, 0.15][b.ride];
@@ -16,11 +16,12 @@ export function form(b: Build): Form {
   const fl = s.flare + (b.kit === 2 ? 0.06 : b.kit === 1 ? 0.01 : b.kit === 4 ? 0.02 : 0);
   const el = (t: number) => Math.sqrt(1 - (1 - clamp(t)) ** 2);
   const nr = lerp(0.2, 0.07, s.box), plan = (f: number) => (s.nw + (1 - s.nw) * el(f / nr)) * (s.tw + (1 - s.tw) * el((1 - f) / nr));
-  const c = curve([[0, s.noseY - 0.05], [0.012, s.noseY - 0.018], [0.035, s.noseY], [s.cowl * 0.6, lerp(s.noseY, s.hoodY, 0.66)], [s.cowl, s.hoodY], [s.f3, s.deckY], [Math.max(0.965, s.f3 + 0.012), s.tailY + 0.004], [0.99, s.tailY - 0.014], [1, s.tailY - 0.04]]);
+  const c = curve([[0, s.noseY - 0.05], [0.012, s.noseY - 0.018], [0.035, s.noseY], [s.cowl * 0.6, lerp(s.noseY, s.hoodY, 0.66)], [s.cowl, s.hoodY], [s.f3, s.deckY], [Math.max(0.965, s.f3 + 0.012), s.tailY + 0.004], [0.99, s.tailY - 0.014 + s.lip], [1, s.tailY - 0.04 + s.lip]]);
   const top = (f: number) => c(f);
   const fen = (f: number, zw: number, h: number) => { const z = L / 2 - f * L - zw; return h - 0.42 * z * z - 0.5 * z * z * z * z; };
   const aT = s.tr + Ra - 0.0; // arch top, in the body frame at stock height
-  const edge = (f: number) => smax(top(f), Math.max(fen(f, zf, Math.max(aT + 0.085, 0)), fen(f, zr, aT + 0.1)), 0.05);
+  const bump = (f: number, zw: number, w: number) => Math.exp(-(((L / 2 - f * L - zw) / w) ** 2));
+  const edge = (f: number) => smax(top(f), Math.max(fen(f, zf, Math.max(aT + 0.085, 0)), fen(f, zr, aT + 0.1)), 0.05) + s.ffh * (s.ffh < 0 ? smooth(s.cowl + 0.02, s.cowl - 0.05, f) : bump(f, zf, 0.52)) + s.frh * bump(f, zr + 0.05, 0.58);
   const belt = (f: number) => top(f) - 0.015;
   const rc = curve([[s.cowl, s.hoodY - 0.02], [lerp(s.cowl, s.f1, 0.5), lerp(s.hoodY, s.H, 0.565)], [s.f1, s.H - 0.035], [lerp(s.f1, s.f2, 0.35), s.H], [s.f2, s.H - 0.03], [lerp(s.f2, s.f3, 0.5), lerp(s.H, s.deckY, 0.5) + 0.025], [s.f3, s.deckY - 0.02]]);
   const roof = (f: number) => rc(f);
@@ -28,13 +29,17 @@ export function form(b: Build): Form {
   const sx = curve([[0, 0.93], [0.07, 0.968], [0.2, 0.985], [0.42, 0.982], [0.66, 1], [0.84, 0.992], [1, 0.955]]);
   const sideX = (f: number, y: number) => {
     const z = L / 2 - f * L, yb = gc, sh = edge(f) - s.drop, t = clamp((y - yb) / (sh - yb)); let x = hw * plan(f) * sx(t);
+    const u = Math.max(0, Math.abs(t - 0.58) - 0.08) / 0.5; x -= hw * 0.085 * (1 - s.sec) * u * u; // barrel sides on round cars, slabs on square ones
+    if (s.crs) { const near = Math.min(Math.abs(z - zf), Math.abs(z - zr)), k = smooth(Ra * 0.95, Ra * 1.35, near); x -= s.crs * smooth(s.crsY, s.crsY - 0.12, t) * smooth(0.02, 0.2, t) * k; }
+    if (s.coke) { const m = (zf + zr) / 2 - 0.12; x -= s.coke * Math.exp(-(((z - m) / 0.62) ** 2)) * smooth(0.1, 0.7, t); }
     x += s.hip * Math.exp(-(((z - zr) / 0.55) ** 2)) * smooth(0.15, 0.75, t) * 0.8;
     for (const zw of [zf, zr]) { const d = Math.hypot(z - zw, y - s.tr) - Ra; if (y > s.tr - 0.16) x += fl * Math.exp(-((Math.max(0, d) / 0.1) ** 2)) * smooth(s.tr - 0.16, s.tr + 0.1, y); }
     return x;
   };
   const yp = gc + 0.27, noseZ = (y: number) => { const u = (y - yp) / 0.4; return -s.lean * (u > 0 ? u * u : 0.35 * u * u); }, tailZ = (y: number) => { const u = (y - yp - 0.12) / 0.5; return s.leanR * (u > 0 ? u * u : 0.7 * u * u); };
+  const blg = lerp(0.13, 0.035, s.box), cap = (f: number, x: number, y: number) => 1 - Math.min(1, Math.abs(x) / Math.max(0.1, sideX(f, y))) ** 2.4, capF = (x: number, y: number) => L / 2 + noseZ(y) + blg * cap(0, x, y), capR = (x: number, y: number) => -L / 2 + tailZ(y) - blg * 0.6 * cap(1, x, y);
   const S = 2048, K = (2040 / L) * 0.8, wT = s.W + 0.36, sideH = (s.H + 0.03) * K, topH = wT * K, capH = S - sideH - topH - 8, KF = Math.min(1020 / wT, capH / (s.H + 0.03));
-  return { s, b, hw, zf, zr, Ra, yw, gc, fl, plan, top, edge, belt, roof, ghw, sideX, noseZ, tailZ, lay: { K, KF, sideY: 0, topY: sideH + 4, capY: sideH + topH + 8, wT, S }, 
+  return { s, b, hw, zf, zr, Ra, yw, gc, fl, plan, top, edge, belt, roof, ghw, sideX, capF, capR, noseZ, tailZ, lay: { K, KF, sideY: 0, topY: sideH + 4, capY: sideH + topH + 8, wT, S }, 
     trackX: (fr) => hw * (fr ? 0.985 : 0.99) + fl + (fr ? 0 : s.hip * 0.35) + (b.kit === 3 ? 0.062 : 0) - 0.012, tyreW: (fr) => (s.tyre ?? (fr ? 0.225 : 0.255)) + (b.kit === 3 ? 0.07 : b.kit === 2 ? 0.045 : 0) };
 }
 export const bedIn = (s: Shape, f: number) => !!s.bed && f > s.bed[0] && f < s.bed[1];
@@ -60,7 +65,7 @@ export function bodyGeometry(F: Form, hi: boolean): THREE.BufferGeometry {
     const x1 = F.sideX(f, sh), xe = hw * lerp(0.84, 0.9, s.box);
     for (const r of round) { const a = r * Math.PI / 2; o.push([lerp(x1, xe, 1 - Math.cos(a)), lerp(sh, E - 0.006, Math.sin(a))]); }
     const bed = bedIn(s, f);
-    for (const t of tops) { const q = smooth(0.95, 0.45, t); let y = lerp(E, T + 0.012, q) + 0.014 * (1 - t * t); if (bed && t < 0.9) y = E - 0.44; o.push([xe * (bed && t > 0.7 ? 0.9 : t), y]); }
+    for (const t of tops) { const q = smooth(0.95, 0.45, t); let y = lerp(E, T + 0.012, q) + 0.014 * (1 - t * t); if (s.dome && f < s.cowl) y += s.dome * smooth(0.62, 0.36, t) * smooth(0.02, 0.09, f) * smooth(s.cowl + 0.01, s.cowl - 0.05, f); if (bed && t < 0.9) y = E - 0.44; o.push([xe * (bed && t > 0.7 ? 0.9 : t), y]); }
     return o;
   };
   const dz = (f: number, y: number) => (f < 0.13 ? F.noseZ(y) * (1 - f / 0.13) ** 1.5 : 0) + (f > 0.88 ? F.tailZ(y) * ((f - 0.88) / 0.12) ** 1.5 : 0);
@@ -84,7 +89,7 @@ export function bodyGeometry(F: Form, hi: boolean): THREE.BufferGeometry {
   for (let i = 0; i <= m1; i++) gs.push(lerp(s.cowl, s.f1, i / m1)); for (let i = 1; i <= m2; i++) gs.push(lerp(s.f1, s.f2, i / m2)); for (let i = 1; i <= m3; i++) gs.push(lerp(s.f2, s.f3, i / m3));
   const gt = hi ? [0, 0.3, 0.6, 0.85, 1] : [0, 0.5, 1], gr = hi ? [0.25, 0.5, 0.75, 1] : [0.5, 1], gp = hi ? [0.75, 0.5, 0.25, 0] : [0.5, 0], gh = gt.length + gr.length + gp.length, gf = gh * 2 - 1;
   for (const f of gs) {
-    const B = Math.min(F.belt(f), F.edge(f)) - 0.03, R = Math.max(B + 0.004, F.roof(f)), H = R - B, r = Math.min(0.085, H * 0.4), x0 = F.ghw(f), xt = (y: number) => x0 - s.tum * (y - B) * (0.75 + 0.5 * (y - B)), z = L / 2 - f * L, o: number[][] = [];
+    const B = Math.min(F.belt(f), F.edge(f)) - 0.03, R = Math.max(B + 0.004, F.roof(f)), H = R - B, r = Math.min(0.085 * s.rnd, H * 0.42), x0 = F.ghw(f), xt = (y: number) => x0 - s.tum * (y - B) * (0.75 + 0.5 * (y - B)), z = L / 2 - f * L, o: number[][] = [];
     for (const t of gt) { const y = B + (H - r) * t; o.push([xt(y), y]); }
     const xr = xt(R - r); for (const t of gr) { const a = t * Math.PI / 2; o.push([xr - r * 1.15 * (1 - Math.cos(a)), R - r + r * 0.82 * Math.sin(a)]); }
     const xe = o[o.length - 1][0], ye = o[o.length - 1][1]; for (const t of gp) o.push([xe * t, ye + r * 0.18 * (1 - t * t)]);
