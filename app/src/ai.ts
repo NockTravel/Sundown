@@ -12,7 +12,7 @@ export class Driver {
   f: Follower; lane = 0; skill = 1; aggr = 0.5; inp: Input = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false }; stuck = 0; rev = 0; lt = 0; target = 999; useNos = true; wantLane: number | null = null;
   constructor(public v: Vehicle, r: Route, public seed = Math.random()) { this.f = new Follower(r); }
   think(dt: number, cars: Vehicle[], stop = Infinity): Input {
-    const v = this.v, f = this.f, i = this.inp, off = f.update(v.x, v.z), sp = Math.max(0, v.vf); const surf = v.surf === 'asphalt' || v.surf === 'concrete' ? v.s.grip : v.s.dirt, mu = 0.9 * surf * v.grip * (0.8 + 0.16 * this.skill);
+    const v = this.v, f = this.f, i = this.inp, off = f.update(v.x, v.z), sp = Math.max(0, v.vf); const surf = v.surf === 'asphalt' || v.surf === 'concrete' ? v.s.grip : v.s.dirt, mu = 1.14 * surf * v.grip * (0.8 + 0.16 * this.skill);
     const la = 7 + sp * 0.42, p = f.ahead(la), k = f.ahead(la * 1.5).k; const hw = Math.max(1, p.w / 2 - 2.2); this.lt -= dt; if (this.lt <= 0) { this.lt = 1.2 + this.seed * 2; const want = clamp(k * 900, -1, 1) * 0.55 * hw; this.lane = clamp(want + (this.seed - 0.5) * hw * 0.9, -hw, hw); for (const c of cars) { if (c === v) continue; const dx = c.x - v.x, dz = c.z - v.z, fw = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw), sd = dx * p.tz * -1 + dz * p.tx; if (fw > 2 && fw < 12 + sp * 0.7 && Math.abs(sd) < 2.6 && c.vf < sp + 2) { const cl = f.lat + sd; this.lane = clamp(cl > 0 ? cl - 3.4 : cl + 3.4, -hw, hw); this.lt = 0.9; } } } const ln = this.wantLane ?? this.lane;
     const tx = p.x - p.tz * ln, tz = p.z + p.tx * ln, err = wrap(Math.atan2(tx - v.x, tz - v.z) - v.yaw); i.steer = clamp(err * 2.6 - v.w * 0.10 + clamp(v.beta, -0.4, 0.4) * 0.5, -1, 1);
     // speed for the corners ahead
