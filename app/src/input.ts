@@ -1,0 +1,23 @@
+// Keyboard, gamepad and thumbs.
+import type { Input } from './physics';
+import { clamp, damp } from './util';
+export class Controls {
+  keys = new Set<string>(); out: Input & { use: boolean } = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, use: false }; touch = false; private t = { steer: 0, gas: false, brake: false, hand: false, nitro: false, up: false, down: false, use: false }; private ks = 0; private pulse: Record<string, boolean> = {}; on: (k: string) => void = () => {}; autoGas = true; pad = false; private prev: boolean[] = []; private root: HTMLElement | null = null; tilt = false; private tiltV = 0;
+  constructor() {
+    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.tagName === 'INPUT') return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k)) e.preventDefault(); if (!e.repeat) { this.pulse[k] = true; this.on(k); } this.keys.add(k); });
+    addEventListener('keyup', (e) => this.keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key)); addEventListener('blur', () => this.keys.clear()); this.touch = matchMedia('(pointer:coarse)').matches; addEventListener('touchstart', () => { if (!this.touch) { this.touch = true; document.body.classList.add('touch'); } }, { passive: true }); if (this.touch) document.body.classList.add('touch');
+    addEventListener('deviceorientation', (e) => { if (!this.tilt) return; const a = (screen.orientation?.angle ?? 0) as number, g = a === 90 ? e.beta : a === 270 || a === -90 ? -(e.beta ?? 0) : e.gamma; this.tiltV = clamp(-(g ?? 0) / 26, -1, 1); });
+  }
+  mount(root: HTMLElement) {
+    this.root = root; const pad = root.querySelector('.t-steer') as HTMLElement, knob = pad.querySelector('i') as HTMLElement; let id = -1, x0 = 0; const mv = (e: PointerEvent) => { if (e.pointerId !== id) return; const d = clamp((e.clientX - x0) / 62, -1, 1); this.t.steer = -Math.sign(d) * Math.pow(Math.abs(d), 1.35); knob.style.transform = `translate(${d * 52}px,0)`; }; const end = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; this.t.steer = 0; knob.style.transform = ''; };
+    pad.addEventListener('pointerdown', (e) => { id = e.pointerId; x0 = e.clientX; pad.setPointerCapture(id); e.preventDefault(); }); pad.addEventListener('pointermove', mv); pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+    root.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => { const k = b.dataset.t as keyof Controls['t']; const set = (v: boolean) => { (this.t as any)[k] = v; b.classList.toggle('on', v); if (v && (k === 'up' || k === 'down' || k === 'use')) this.pulse['t' + k] = true; }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); set(true); }); b.addEventListener('pointerup', () => set(false)); b.addEventListener('pointercancel', () => set(false)); });
+  }
+  private take(k: string) { const v = !!this.pulse[k]; this.pulse[k] = false; return v; }
+  read(dt: number, speed: number): Input & { use: boolean } {
+    const K = this.keys, o = this.out; let st = (K.has('ArrowLeft') || K.has('a') ? 1 : 0) - (K.has('ArrowRight') || K.has('d') ? 1 : 0); this.ks = Math.abs(st) < 0.1 ? damp(this.ks, 0, 13, dt) : damp(this.ks, st, Math.sign(st) !== Math.sign(this.ks) ? 14 : 7.5 - Math.min(3, speed * 0.04), dt); o.steer = this.ks; o.gas = K.has('ArrowUp') || K.has('w') ? 1 : 0; o.brake = K.has('ArrowDown') || K.has('s') ? 1 : 0; o.hand = K.has(' '); o.nitro = K.has('Shift') || K.has('n'); o.up = this.take('e') || this.take('tup'); o.down = this.take('q') || this.take('tdown'); o.use = this.take('f') || this.take('tuse');
+    if (this.touch && this.root) { const t = this.t; if (t.steer) o.steer = t.steer; else if (this.tilt) o.steer = this.tiltV; if (t.brake) o.brake = 1; else if (this.autoGas || t.gas) o.gas = 1; if (t.hand) o.hand = true; if (t.nitro) o.nitro = true; }
+    const p = navigator.getGamepads?.()[0]; this.pad = !!p; if (p) { const ax = p.axes[0] ?? 0, dz = Math.abs(ax) < 0.1 ? 0 : ax; if (dz) o.steer = -Math.sign(dz) * Math.pow((Math.abs(dz) - 0.1) / 0.9, 1.5); o.gas = Math.max(o.gas, p.buttons[7]?.value ?? 0); o.brake = Math.max(o.brake, p.buttons[6]?.value ?? 0); o.hand ||= !!p.buttons[0]?.pressed; o.nitro ||= !!p.buttons[1]?.pressed; const e = (i: number) => !!p.buttons[i]?.pressed && !this.prev[i]; o.up ||= e(5); o.down ||= e(4); o.use ||= e(2); if (e(9)) this.on('Escape'); if (e(3)) this.on('c'); if (e(8)) this.on('m'); this.prev = p.buttons.map((b) => b.pressed); } return o;
+  }
+  flush() { this.pulse = {}; }
+}

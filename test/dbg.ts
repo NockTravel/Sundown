@@ -1,0 +1,6 @@
+import { WorldMap } from '../app/src/map'; import { makeLayout } from '../app/src/layout'; import { Vehicle } from '../app/src/physics'; import { Driver } from '../app/src/ai'; import { statsOf, stock } from '../app/src/cars/specs';
+const m=new WorldMap(),L=makeLayout(m);
+// steady-state corner on the strip
+for(const car of ['kitsune','tempesta','kaze'])for(const sp of [12,20,30,45]){const v=new Vehicle(statsOf(stock(car)),m,L.solids);v.place(-1000,450,Math.PI/2);v.vx=sp;let mb=0,mw=0,t=0;for(;t<1.2;t+=1/120){v.step({steer:1,gas:.4,brake:0,hand:false,nitro:false},1/120);mb=Math.max(mb,Math.abs(v.beta));mw=Math.max(mw,Math.abs(v.w))}console.log(car,sp,'beta',mb.toFixed(2),'w',v.w.toFixed(2),'latg',(v.w*v.speed/9.81).toFixed(2),'steer',v.steer.toFixed(2),'surf',v.surf)}
+const r=m.loop('raceway'),v=new Vehicle(statsOf(stock('kitsune')),m,L.solids),d=new Driver(v,r,.5);const p=r.pts[0];v.place(p.x,p.z,Math.atan2(p.tx,p.tz),p.y);d.f.reset(p.x,p.z);
+for(let k=0;k<120*40;k++){v.step(d.think(1/120,[]),1/120);if(k%60==0)console.log((k/120).toFixed(1),'i',d.f.i,'s',d.f.s|0,'lat',d.f.lat.toFixed(1),'lane',d.lane.toFixed(1),'v',v.speed.toFixed(1),'beta',v.beta.toFixed(2),'st',d.inp.steer.toFixed(2),'g',d.inp.gas.toFixed(2),'b',d.inp.brake.toFixed(2),'k',d.f.ahead(0).k.toFixed(4),v.surf,v.hit.toFixed(0))}

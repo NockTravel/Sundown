@@ -1,0 +1,11 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildCar } from '../app/src/cars/model'; import { stock, CARS } from '../app/src/cars/specs';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1600,1000);document.body.append(r.domElement);r.toneMapping=THREE.ACESFilmicToneMapping;
+const s=new THREE.Scene();s.background=new THREE.Color('#5a6068');s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.03).texture;
+const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(4,8,5);s.add(sun);const fl=new THREE.Mesh(new THREE.PlaneGeometry(400,400).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:'#4a4d50',roughness:.6}));s.add(fl);
+(window as any).go=(list:any[],cols:number,views:string[]|string)=>{const R=Math.ceil(list.length/cols),w=1600/cols,h=1000/R;r.setScissorTest(true);r.autoClear=false;r.clear();
+ list.forEach((x,i)=>{const b={...stock(x.car),...x};let m;try{m=buildCar(b,{tex:2048,police:x.police});}catch(e:any){document.title='ERR '+x.car+e.stack;return}m.u.uHead.value=x.lit?3:.6;s.add(m.group);const v=Array.isArray(views)?views[i%views.length]:views;const c=new THREE.PerspectiveCamera(28,w/h,.1,200);const P:any={f34:[5,2,6.6],r34:[-5,2.1,-6.8],side:[9,1.2,0],front:[0,1.1,9],rear:[0,1.2,-9],top:[0.01,10,0],close:[2.6,1.1,3.6],rc:[3.2,.7,.6]}[v];const k=b.car==='trophy'?1.15:1;c.position.set(P[0]*k,P[1]*k,P[2]*k);c.lookAt(0,.6,v==="rc"?-1.4:0);r.setViewport((i%cols)*w,(R-1-Math.floor(i/cols))*h,w,h);r.setScissor((i%cols)*w,(R-1-Math.floor(i/cols))*h,w,h);r.render(s,c);(window as any).tri=r.info.render.triangles;s.remove(m.group);m.dispose();});};
+import { paintSkin } from '../app/src/cars/paint'; import { form } from '../app/src/cars/body';
+(window as any).atlas=(x:any)=>{const k=paintSkin(form({...stock(x.car),...x}),2048);document.body.innerHTML='';document.body.style.background='#f0f';const c=k.map.image as any;c.style.height='1000px';document.body.append(c);};
+(window as any).CARS=CARS.map(c=>c.id);document.title='ready';
