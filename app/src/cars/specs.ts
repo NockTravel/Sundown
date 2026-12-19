@@ -119,7 +119,7 @@ export const ENGINES: Record<string, Engine> = Object.fromEntries(([
 export interface Build {
   car: string; engine: string; tune: number; boost: number; gearbox: number; tyres: number; susp: number; brakes: number; weight: number; nitro: number; armour: number; weapon: number;
   kit: number; spoiler: number; hood: number; wheels: number; rimCol: string; ride: number; camber: number; exhaust: number; roof: number; tint: number; glow: string;
-  paint: string; finish: number; vinyl: number; vinylCol: string; num: string; own?: string[]; worn?: number;
+  paint: string; finish: number; vinyl: number; vinylCol: string; num: string; own?: string[]; worn?: number; legend?: number; drv?: Drive;
 }
 export const stock = (car: string): Build => { const c = carById(car); return { car, engine: c.engine, tune: 0, boost: 0, gearbox: 0, tyres: c.cls === 'offroad' ? 3 : 0, susp: 0, brakes: 0, weight: 0, nitro: 0, armour: 0, weapon: 0, kit: 0, spoiler: 0, hood: 0, wheels: c.wheel ?? 0, rimCol: c.rimCol ?? '#b9bdc2', ride: 0, camber: 0, exhaust: 0, roof: 0, tint: 1, glow: '', paint: c.colour, finish: 0, vinyl: 0, vinylCol: '#ffffff', num: '27' }; };
 export interface Opt { n: string; cost: number; d?: string }
@@ -154,24 +154,51 @@ export const PAINTS = ['#f2f2ee', '#8f979e', '#17191c', '#c8141a', '#e2571c', '#
 
 export interface Stats {
   mass: number; kw: number; nm: number; red: number; gears: number[]; final: number; grip: number; gripR: number; dirt: number; df: number; drag: number; brake: number; shift: number; drive: Drive; front: number; wb: number; tr: number; nitro: number; hp: number; peak: number; lag: number;
-  top: number; zero: number; rating: number; travel: number; roll: number; track: number; L: number; W: number; kind: Engine['kind']; turbo: number; h: number;
+  top: number; zero: number; rating: number; travel: number; roll: number; strain: number; corner: number; track: number; L: number; W: number; kind: Engine['kind']; turbo: number; h: number;
 }
+/** Driveline conversions people really do to cars like these: what it becomes, what it costs, the weight, and how. */
+export const DRIVES: Record<string, [Drive, number, number, string][]> = {
+  kaze: [['AWD', 14500, 85, 'Rear diff and prop shaft from the family wagon. Half the drag strips ban it.'], ['RWD', 12500, 40, 'Engine turned round, tunnel cut, front shafts in the bin.']],
+  kitsune: [['AWD', 16500, 95, 'Raiden running gear under a Kitsune floor. Built for all-weather drift days.']],
+  hoshi: [['RWD', 6500, -55, 'Locked centre diff, front shafts out. The gymkhana special.']],
+  mirai: [['AWD', 19000, 105, 'Transfer case squeezed in beside the rotor housings. Very few people have the patience.']],
+  raiden: [['RWD', 5500, -70, 'Pull the front shafts and transfer case. Lighter, looser, sideways.']],
+  tenshi: [['AWD', 21000, 110, 'Front diff through the sump. For four-figure horsepower that needs somewhere to go.']],
+  stampede: [['AWD', 24000, 130, 'Nobody at the factory would approve. Every tyre smokes.']],
+  marauder: [['AWD', 22000, 120, 'Front-driven hubs and a drag-week transfer case.']],
+  ute: [['AWD', 11500, 95, 'Bolts in from the all-wheel-drive wagon. The farmers did it first.']],
+  falkner: [['AWD', 12000, 95, 'Family SUV front end under a Barra sedan. Sleeper of the year.']],
+  nomad: [['AWD', 19500, 125, 'For when the road runs out and the chase doesn’t.']],
+  adler: [['AWD', 15500, 90, 'The winter-spec front axle from its sensible sister.']],
+  kruger: [['AWD', 18000, 100, 'Front diff where the luggage went. All-weather menace.']],
+  tempesta: [['RWD', 16000, -95, 'Front driveshafts deleted, rear wheels very much not.']],
+  stelvio: [['RWD', 7500, -80, 'Two tonnes, one driven axle, no common sense.']],
+  hakone: [['AWD', 23000, 120, 'The grandson’s all-wheel-drive floorpan under the grandfather’s body.']],
+  sovereign: [['AWD', 21000, 125, 'Touring wagon transfer case. Purists write letters.']],
+  farmhand: [['AWD', 8500, 120, 'A live front axle off any old four-wheel-drive. It’s a farm truck, after all.']],
+  rallye: [['RWD', 7000, -75, 'Front diff out. How the privateers kept them running.']],
+  trophy: [['RWD', 6000, -110, 'Prerunner spec: long travel out back, nothing driven up front.']],
+};
+/** Share of the engine's weight that lands on the front axle. Most sit over or just behind it; a few hang out the back. */
+const BAY: Record<string, number> = { kruger: -0.12, kabine: -0.12, vettoria: 0.28, tempesta: 0.28, mirai: 0.74, shinju: 0.8, adler: 0.82, kaze: 1.05 };
+export const driveOf = (b: Build): Drive => b.drv ?? carById(b.car).drive;
 export function statsOf(b: Build): Stats {
   const c = carById(b.car), e = ENGINES[b.engine], e0 = ENGINES[c.engine], s = c.shape;
+  const dr = driveOf(b), swap = dr === c.drive ? null : (DRIVES[b.car] ?? []).find((q) => q[0] === dr), dm = e.mass - e0.mass + (b.boost ? 25 : 0), front = clamp((c.front * c.mass + (BAY[b.car] ?? 0.94) * dm) / (c.mass + dm) + (swap ? (dr === 'AWD' ? (c.drive === 'RWD' ? 0.025 : -0.035) : c.drive === 'FWD' ? -0.05 : -0.02) : 0), 0.34, 0.68);
   const boost = [0, 0.22, 0.18, 0.45][b.boost], tune = [0, 0.12, 0.26, 0.42][b.tune];
-  const mass = (c.mass + (e.mass - e0.mass) + (b.boost ? 25 : 0)) * [1, 0.95, 0.91, 0.86][b.weight] + [0, 120, 260][b.armour] + (b.weapon ? 40 * b.weapon : 0) + (b.roof === 4 ? 70 : 0);
-  const wr = b.worn ? 0.62 : 1, kw = e.kw * wr * (1 + tune) * (1 + boost), nm = e.nm * wr * (1 + tune * 0.85) * (1 + boost), red = e.red * [1, 1.02, 1.05, 1.08][b.tune];
+  const mass = (c.mass + (e.mass - e0.mass) + (b.boost ? 25 : 0) + (swap ? swap[2] : 0)) * [1, 0.95, 0.91, 0.86][b.weight] + [0, 120, 260][b.armour] + (b.weapon ? 40 * b.weapon : 0) + (b.roof === 4 ? 70 : 0);
+  const wr = b.worn ? [1, 0.94, 0.9, 0.66, 0.6][b.worn] ?? 0.6 : 1, kw = e.kw * wr * (1 + tune) * (1 + boost), nm0 = e.nm * wr * (1 + tune * 0.85) * (1 + boost), hold = (e0.nm * 1.2 + 70) * [1, 1.4, 2, 2.6][b.gearbox], strain = clamp((nm0 - hold) / hold), nm = Math.min(nm0, hold) + Math.max(0, nm0 - hold) * 0.25, red = e.red * [1, 1.02, 1.05, 1.08][b.tune];
   const wing = [0, 0.05, 0.04, 0.1, 0.24, 0.34, 0.12][b.spoiler], kit = [0, 0.05, 0.1, 0.16, 0.06][b.kit], wide = b.kit === 2 || b.kit === 3 ? 0.035 : 0;
-  const ty = [[1, 1, 0.66], [1.1, 1.1, 0.5], [1.0, 0.9, 0.55], [0.9, 0.9, 0.93], [1.18, 1.18, 0.4]][b.tyres], g = c.grip * (b.worn ? 0.88 : 1) + wide + [0, 0.015, 0.04, 0][b.susp];
+  const ty = [[1, 1, 0.66], [1.1, 1.1, 0.5], [1.0, 0.9, 0.55], [0.9, 0.9, 0.93], [1.18, 1.18, 0.4]][b.tyres], g = c.grip * (b.worn ? 1 - 0.03 * b.worn : 1) + wide + [0, 0.015, 0.04, 0][b.susp], ideal = dr === 'FWD' ? 0.6 : dr === 'AWD' ? 0.56 : 0.5, off = Math.max(0, Math.abs(front - ideal) - Math.abs(c.front - ideal)), feel = Math.pow(c.mass / mass, 0.6) * (1 - off * 2.6);
   const cda = (0.3 + (s.H - 1.2) * 0.22) * s.W * s.H * 0.86 + wing * 0.35;
   const top = Math.min(118, Math.cbrt((kw * 1000 * 0.74) / (0.5 * 1.2 * cda)));
   const ng = Math.max(c.gears, b.gearbox >= 2 ? 6 : 0), first = 15.5 + top * 0.02, gears: number[] = []; // speed at redline in each gear, m/s
   for (let i = 0; i < ng; i++) gears.push(first * Math.pow((top * 1.06) / first, Math.pow(i / (ng - 1), b.gearbox >= 2 ? 0.86 : 0.93)));
-  const grip = g * ty[0], tr = s.tr * (b.ride >= 3 ? 1.06 : 1), pw = kw / (mass / 1000);
-  const launch = Math.min(1, (c.drive === 'AWD' ? 1 : c.drive === 'RWD' ? 0.64 + (0.5 - c.front) * 0.5 : 0.58) * grip);
+  const grip = g * ty[0] * feel, tr = s.tr * (b.ride >= 3 ? 1.06 : 1), pw = kw / (mass / 1000);
+  const launch = Math.min(1, (dr === 'AWD' ? 1 : dr === 'RWD' ? 0.64 + (0.5 - front) * 0.5 : 0.58) * grip);
   const zero = 100 / 3.6 / (launch * 9.8) * 0.62 + (mass * 27.8 * 27.8 / 2) / (kw * 1000 * 0.82) + [0.45, 0.35, 0.25, 0.1][b.gearbox];
-  const rating = Math.round(clamp(pw / 560) * 430 + clamp((grip - 0.75) / 0.75) * 330 + clamp(top / 112) * 190 + [0, 10, 25, 45][b.brakes] + (wing + kit) * 90 + b.nitro * 12);
-  return { mass, kw, nm, red, gears, final: 1, grip: g * ty[0], gripR: g * ty[1], dirt: ty[2] * (c.cls === 'offroad' ? 1.04 : c.id === 'hoshi' ? 1.05 : 1) + (b.susp === 3 ? 0.05 : 0), df: wing + kit, drag: cda, brake: [1, 1.08, 1.18, 1.28][b.brakes], shift: [0.34, 0.24, 0.17, 0.07][b.gearbox], drive: c.drive, front: c.front, wb: s.wb, tr, nitro: b.worn ? 0 : b.nitro, hp: 100 + [0, 70, 150][b.armour] + (mass - 1200) * 0.03,
+  const rating = Math.round(clamp(pw / 560) * 430 + clamp((grip - 0.75) / 0.75) * 330 + clamp(top / 112) * 190 + [0, 10, 25, 45][b.brakes] + (wing + kit) * 90 + b.nitro * 12 + (swap ? (dr === 'AWD' ? 24 : c.drive === 'AWD' ? -12 : 0) : 0));
+  return { mass, kw, nm, red, gears, final: 1, grip: g * ty[0] * feel, gripR: g * ty[1] * feel, strain, corner: grip * 100, dirt: Math.sqrt(feel) * ty[2] * (c.cls === 'offroad' ? 1.04 : c.id === 'hoshi' ? 1.05 : 1) + (b.susp === 3 ? 0.05 : 0) + (swap ? (dr === 'AWD' ? 0.06 : c.drive === 'AWD' ? -0.06 : 0) : 0), df: wing + kit, drag: cda, brake: [1, 1.08, 1.18, 1.28][b.brakes], shift: [0.34, 0.24, 0.17, 0.07][b.gearbox] + strain * 0.3, drive: dr, front, wb: s.wb, tr, nitro: b.worn ? 0 : b.nitro, hp: 100 + [0, 70, 150][b.armour] + (mass - 1200) * 0.03,
     peak: e.peak, lag: Math.min(1, (e.turbo === 1 ? 0.45 : 0) + [0, 0.35, 0, 0.75][b.boost]), top, zero, rating, travel: c.cls === 'offroad' ? 0.28 : b.susp === 3 ? 0.22 : 0.12, roll: [1, 0.8, 0.6, 1.25][b.susp] * (s.H / 1.35), track: s.W * 0.84, L: s.L, W: s.W, kind: e.kind, turbo: Math.max(e.turbo === 2 || b.boost === 2 ? 2 : 0, e.turbo === 1 || b.boost === 1 || b.boost === 3 ? 1 : 0), h: s.H };
 }
 /** Torque as a share of peak across the rev range. */

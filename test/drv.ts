@@ -1,0 +1,5 @@
+// Drivetrain swaps must change how the car launches and slides, not just its badge.
+import { WorldMap } from '../app/src/map'; import { makeLayout } from '../app/src/layout'; import { Vehicle } from '../app/src/physics'; import { DRIVES, statsOf, stock, carById } from '../app/src/cars/specs';
+const m=new WorldMap(),L=makeLayout(m);
+const run=(b:any)=>{const v=new Vehicle(statsOf(b),m,L.solids);v.place(-1100,450,Math.PI/2);let t=0;while(v.speed<27.8&&t<20){v.z=450;v.step({steer:0,gas:1,brake:0,hand:false,nitro:false},1/120);t+=1/120}let a=0;const w=new Vehicle(statsOf(b),m,L.solids);w.place(-1100,450,Math.PI/2);w.vx=22;for(let k=0;k<360;k++){w.step({steer:k<72?1:.4,gas:1,brake:0,hand:k>12&&k<72,nitro:false},1/120);w.z=450;if(k>200)a=Math.max(a,Math.abs(w.beta)*57)}return [t.toFixed(1)+'s',a.toFixed(0)+'deg',statsOf(b).rating,Math.round(statsOf(b).mass)]};
+for(const c in DRIVES){console.log(c.padEnd(10),carById(c).drive,run(stock(c)).join(' '),'|',DRIVES[c].map(([d])=>d+' '+run({...stock(c),drv:d}).join(' ')).join(' | '))}

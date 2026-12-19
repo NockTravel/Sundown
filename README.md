@@ -19,7 +19,8 @@ TypeScript + Three.js + Vite. Cars, cities, textures, engine notes and music are
 | `cars/body.ts`, `trim.ts`, `paint.ts`, `model.ts` | Body shapes, factory bumpers, lamps and wings, painted skin, wheels and kits |
 | `physics.ts`, `ai.ts` | Driving model and the AI driver |
 | `events.ts`, `story.ts` | Every race, the Ledger, crew jobs, dialogue |
-| `places.ts`, `sites.ts`, `explore.ts` | Dealers, mod shops, barn finds, jobs, fuel, jumps, cameras, drift zones, billboards |
+| `streets.ts` | Junction mouths, tunnels and galleries, road signs, traffic lights, the harbour and cable car |
+| `places.ts`, `sites.ts`, `explore.ts` | Dealers, mod shops, the seven lost cars and their restoration, jobs, fuel, jumps, cameras, drift zones, billboards |
 | `race.ts`, `actors.ts` | Race rules, death race, missions, traffic, police |
 | `game.ts`, `garage.ts`, `ui.ts` | Main loop, garage, interface |
 

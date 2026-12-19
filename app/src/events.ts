@@ -3,12 +3,13 @@ import type { District, Route, WorldMap } from './map';
 import type { Build, Cls } from './cars/specs';
 import { CARS, ENGINES, statsOf, stock } from './cars/specs';
 import { clamp, rng } from './util';
+import { city } from './map';
 export type Mode = 'circuit' | 'sprint' | 'drag' | 'tt' | 'drift' | 'streetx' | 'suv' | 'offroad' | 'death';
 export const MODES: Record<Mode, { n: string; d: string }> = {
   circuit: { n: 'Circuit', d: 'Laps against a full grid.' }, sprint: { n: 'Sprint', d: 'Point to point. First one there.' }, drag: { n: 'Drag', d: 'Straight line. Shift when the needle hits green.' }, tt: { n: 'Time trial', d: 'You against the clock.' }, drift: { n: 'Drift', d: 'Angle times speed. Chain it, and stay off the walls.' }, streetx: { n: 'StreetX', d: 'Tiny course, no room, plenty of contact.' }, suv: { n: 'SUV', d: 'Big rigs only.' }, offroad: { n: 'Off-road', d: 'Dirt, jumps and dust.' }, death: { n: 'Death race', d: 'Hit the pads, fire what they give you, be the one still rolling.' },
 };
 export interface Ev { id: string; n: string; mode: Mode; night: boolean; d: District; laps: number; field: number; cash: number; rep: number; tier: number; traffic: number; only?: Cls[]; route: (m: WorldMap) => Route; target?: number; blurb: string; story?: boolean; duel?: { who: string; say: [string, string][]; done: string } }
-const W = (pts: [number, number][], closed: boolean) => (m: WorldMap) => m.route(pts, closed), L = (id: string, start = 0, rev = false) => (m: WorldMap) => m.loop(id, start, rev);
+const W = (pts: [number, number][], closed: boolean) => (m: WorldMap) => m.route(pts.map((p) => city(p[0], p[1])), closed), L = (id: string, start = 0, rev = false) => (m: WorldMap) => m.loop(id, start, rev);
 const sub = (id: string, a: number, b: number, rev = false) => (m: WorldMap) => { const r = m.roads.find((q) => q.id === id)!, s = r.s.slice(Math.floor(r.s.length * a), Math.ceil(r.s.length * b)); if (rev) s.reverse(); return m.lineOf(s, false); };
 const T = (x: number, z: number): [number, number] => [x, z];
 export const EVENTS: Ev[] = [
@@ -28,6 +29,7 @@ export const EVENTS: Ev[] = [
   { id: 'n_airfield', n: 'Airfield After Dark', mode: 'drag', night: true, d: 'heartland', laps: 1, field: 2, cash: 6000, rep: 120, tier: 4, traffic: 0, route: sub('strip', 0.04, 0.9), blurb: 'Half a mile. The fence was already cut.' },
   { id: 'n_iron', n: 'The Ironyard', mode: 'death', night: true, d: 'heartland', laps: 3, field: 6, cash: 9000, rep: 180, tier: 3, traffic: 0, route: L('iron', 0.1), blurb: 'Armed cars, steel walls, paying crowd.' },
   { id: 'n_meridian', n: 'Meridian Run', mode: 'sprint', night: true, d: 'heartland', laps: 1, field: 6, cash: 9500, rep: 190, tier: 5, traffic: 7, route: W([T(1080, -1250), T(1800, -1060), T(2220, -300), T(1900, 760), T(1190, 1250), T(1110, 2130), T(0, 2150)], false), blurb: 'Tokyo lights to palm trees in one breath.' },
+  { id: 'n_rive', n: 'Moonlight Riviera', mode: 'sprint', night: true, d: 'europe', laps: 1, field: 6, cash: 4600, rep: 95, tier: 2, traffic: 3, route: W([T(-1394, -1878), T(-1184, -2095), T(-965, -1806), T(-792, -1742), T(-420, -1960), T(-700, -2312), T(-1160, -2330), T(-1110, -2500)], false), blurb: 'Casino steps to the corniche, the long way round the lake.' },
   // ------------------------------------------------ sanctioned
   { id: 'd_club', n: 'Clubman Cup', mode: 'circuit', night: false, d: 'heartland', laps: 2, field: 6, cash: 2800, rep: 60, tier: 1, traffic: 0, route: L('raceway', 0.16), blurb: 'Meridian Raceway, proper marshals, hot chips.' },
   { id: 'd_tt', n: 'Raceway Lap Record', mode: 'tt', night: false, d: 'heartland', laps: 2, field: 1, cash: 2200, rep: 50, tier: 1, traffic: 0, target: 79, route: L('raceway', 0.16), blurb: 'One out-lap, one hot lap.' },
@@ -39,6 +41,7 @@ export const EVENTS: Ev[] = [
   { id: 'd_driftx', n: 'Raceway Drift Show', mode: 'drift', night: false, d: 'heartland', laps: 1, field: 5, cash: 4000, rep: 85, tier: 2, traffic: 0, target: 28000, route: L('raceway', 0.16), blurb: 'Judged on angle, speed and nerve.' },
   { id: 'd_suv', n: 'Outback Truck Challenge', mode: 'suv', night: false, d: 'australia', laps: 1, field: 5, cash: 4800, rep: 95, tier: 2, traffic: 0, only: ['suv', 'offroad'], route: L('redback', 0.5, true), blurb: 'The Redback backwards, in something heavy.' },
   { id: 'd_rallyx', n: 'Shinsei Street X Day', mode: 'streetx', night: false, d: 'tokyo', laps: 4, field: 5, cash: 4600, rep: 95, tier: 3, traffic: 0, route: L('yard', 0, true), blurb: 'The yard, legally, with a stewards’ room.' },
+  { id: 'd_port', n: 'Grand Prix du Port', mode: 'circuit', night: false, d: 'europe', laps: 3, field: 6, cash: 6400, rep: 130, tier: 2, traffic: 0, route: L('port', 0.02), blurb: 'Harbour, gallery, casino, hairpin. Nowhere to pass and everyone watching.' },
   { id: 'd_miami', n: 'Costa Palma Grand Prix', mode: 'circuit', night: false, d: 'miami', laps: 2, field: 7, cash: 7000, rep: 140, tier: 3, traffic: 0, route: W([T(2330, 1420), T(2330, 1880), T(1960, 1900), T(1740, 1900), T(1740, 1450), T(1960, 1300)], true), blurb: 'Over both causeways and along the beach.' },
   { id: 'd_gt', n: 'Raceway GT Masters', mode: 'circuit', night: false, d: 'heartland', laps: 3, field: 7, cash: 9000, rep: 170, tier: 4, traffic: 0, route: L('raceway', 0.16), blurb: 'The fast ones.' },
   { id: 'd_alp', n: 'Riviera Classic', mode: 'sprint', night: false, d: 'europe', laps: 1, field: 6, cash: 8200, rep: 160, tier: 4, traffic: 0, route: sub('pass', 0.55, 0.98), blurb: 'Over the summit and down to the sea.' },

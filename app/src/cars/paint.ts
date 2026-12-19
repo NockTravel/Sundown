@@ -1,4 +1,5 @@
 // Draws everything that lives on the skin: glass, shut lines, lamps, grilles, vents, vinyls. One atlas per car, four layers.
+import type { Build } from './specs';
 import * as THREE from 'three';
 import { lerp, rng } from '../util';
 import { bedIn, type Form } from './body';
@@ -11,7 +12,7 @@ export interface Skin { map: THREE.CanvasTexture; orm: THREE.CanvasTexture; emi:
 
 export function paintSkin(F: Form, size: number, aniso = 8): Skin {
   const cs = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); c.width = c.height = size; return c; }), g = cs.map((c) => c.getContext('2d')!), q = size / 2048;
-  const { s, b, lay } = F, L = s.L, H = s.H, W2 = lay.wT / 2, [fr, fm, fc] = FIN[b.finish];
+  const { s, lay } = F, b: Build = F.b.worn && F.b.worn < 3 ? { ...F.b, paint: F.b.worn === 1 ? '#8d8a84' : F.b.paint, finish: 2, vinyl: 0 } : F.b, L = s.L, H = s.H, W2 = lay.wT / 2, [fr, fm, fc] = FIN[b.finish];
   let cur: Side = 'side';
   const on = (v: Side) => { cur = v; for (const c of g) { c.restore(); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); const R = v === 'side' ? [0, 0, size, (lay.topY - 2) * q] : v === 'top' ? [0, lay.topY * q, size, (lay.capY - lay.topY - 2) * q] : [(v === 'rear' ? 1026 : 0) * q, lay.capY * q, 1020 * q, size]; c.rect(R[0], R[1], R[2], R[3]); c.clip(); if (v === 'side') c.setTransform(lay.K * q, 0, 0, -lay.K * q, 0.02 * lay.K * q, (H + 0.02) * lay.K * q); else if (v === 'top') c.setTransform(lay.K * q, 0, 0, lay.K * q, 0.02 * lay.K * q, (lay.topY + W2 * lay.K) * q); else c.setTransform(lay.KF * q, 0, 0, -lay.KF * q, ((v === 'rear' ? 1024 : 0) + W2 * lay.KF) * q, (lay.capY + (H + 0.02) * lay.KF) * q); } };
   const orm = (i: Ink) => `rgb(${Math.round((i.coat ?? 0) * 255)},${Math.round((i.rough ?? 0.5) * 255)},${Math.round((i.metal ?? 0) * 255)})`;
@@ -144,11 +145,11 @@ export function paintSkin(F: Form, size: number, aniso = 8): Skin {
   if (s.f3 > 0.94 && s.f2 > 0.78) { const B = F.belt(0.97) + 0.04, T = F.roof(s.f2) - 0.11, x = F.ghw(s.f2) * 0.94 - 0.1; go(soft([[-x, B], [x, B], [x * 0.9, T], [-x * 0.9, T]], 0.05), BLK, 0.03); go(soft([[-x, B], [x, B], [x * 0.9, T], [-x * 0.9, T]], 0.05), GL); go(poly([[0, B + 0.01], [0.4, B + 0.05]], false), BLK, 0.016); }
   if (s.bed) { const f = s.f3, B = F.belt(f) + 0.06, T = s.H - 0.12, x = F.ghw(s.f2) - 0.14; go(soft([[-x, B], [x, B], [x * 0.92, T], [-x * 0.92, T]], 0.04), GL); on('top'); go(poly(band(s.f2 + 0.004, s.f3, (q2) => gw(q2))), GL); }
 
-  if (b.worn) { // years in a shed: chalky paint, rust from the edges, dust over the lot
+  if (b.worn && b.worn > 1) { const wk = b.worn === 4 ? 1 : b.worn === 3 ? 0.3 : 0.16; // years in a shed: chalky paint, rust from the edges, dust over the lot
     const r = rng(b.car.length * 31 + 7); for (const c of g) { c.restore(); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); }
-    g[1].fillStyle = 'rgba(0,225,0,.72)'; g[1].globalCompositeOperation = 'source-over'; g[1].fillRect(0, 0, size, size); const rc = ['#6b3418', '#8a4420', '#4b2714', '#a35a2a', '#5a2f1a'];
-    for (let i = 0; i < 260; i++) { const x = r() * size, y = r() * size, n = 5 + r() * 16, R = (0.006 + r() * r() * 0.05) * size; g[0].globalAlpha = 0.35 + r() * 0.5; g[0].fillStyle = rc[Math.floor(r() * 5)]; g[3].fillStyle = 'rgb(105,105,105)'; for (let k = 0; k < n; k++) { const a = r() * 6.28, q = r() * R, w = R * (0.1 + r() * 0.35); for (const c of [g[0], g[3]]) { c.beginPath(); c.ellipse(x + Math.cos(a) * q * 1.6, y + Math.sin(a) * q, w, w * (0.5 + r() * 0.5), r() * 3, 0, 7); c.fill(); } } if (r() < 0.4) { g[0].globalAlpha = 0.22; g[0].fillRect(x, y, 2 + r() * 5 * q, R * 3); } }
-    g[0].globalAlpha = 0.34; g[0].fillStyle = '#a3937a'; g[0].fillRect(0, 0, size, size); g[0].globalAlpha = 1; g[2].fillStyle = 'rgba(0,0,0,.75)'; g[2].fillRect(0, 0, size, size);
+    g[1].fillStyle = `rgba(0,225,0,${0.3 + 0.42 * wk})`; g[1].globalCompositeOperation = 'source-over'; g[1].fillRect(0, 0, size, size); const rc = ['#6b3418', '#8a4420', '#4b2714', '#a35a2a', '#5a2f1a'];
+    for (let i = 0; i < 260 * wk; i++) { const x = r() * size, y = r() * size, n = 5 + r() * 16, R = (0.006 + r() * r() * 0.05) * size; g[0].globalAlpha = 0.35 + r() * 0.5; g[0].fillStyle = rc[Math.floor(r() * 5)]; g[3].fillStyle = 'rgb(105,105,105)'; for (let k = 0; k < n; k++) { const a = r() * 6.28, q = r() * R, w = R * (0.1 + r() * 0.35); for (const c of [g[0], g[3]]) { c.beginPath(); c.ellipse(x + Math.cos(a) * q * 1.6, y + Math.sin(a) * q, w, w * (0.5 + r() * 0.5), r() * 3, 0, 7); c.fill(); } } if (r() < 0.4) { g[0].globalAlpha = 0.22; g[0].fillRect(x, y, 2 + r() * 5 * q, R * 3); } }
+    g[0].globalAlpha = 0.34 * wk; g[0].fillStyle = '#a3937a'; g[0].fillRect(0, 0, size, size); g[0].globalAlpha = 1; g[2].fillStyle = `rgba(0,0,0,${0.35 + 0.4 * wk})`; g[2].fillRect(0, 0, size, size);
   }
 
   function plate(v: Side, y: number, t: number) { on(v); const w = 0.24, h = 0.06, cy = Y(y, t); go(poly([[-w, cy - h], [w, cy - h], [w, cy + h], [-w, cy + h]]), { col: '#f3f0e2', rough: 0.45, metal: 0, coat: 0.2, emi: v === 'rear' ? [0.05, 0.03, 0] : undefined, bump: 165 }); const c = g[0]; c.save(); c.translate(0, cy); c.scale(1, -1); c.fillStyle = '#1c2a66'; c.font = '700 0.085px "Saira Variable",Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SUN·' + b.num.padStart(3, '0'), 0, 0.005); c.restore(); }
